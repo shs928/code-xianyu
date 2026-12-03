@@ -1,0 +1,25 @@
+name: blessing-code
+
+services:
+  web:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    image: "blessing-code:${BLESSING_CODE_RELEASE:-local}"
+    env_file: /opt/blessing-code/app.env
+    # Reach the generator's private loopback listener on this server.
+    network_mode: host
+    volumes:
+      - /var/lib/blessing-code:/app/data
+    init: true
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4180/api/client').then(r=>{if(!r.ok) process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 20s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
